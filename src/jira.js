@@ -82,8 +82,28 @@ export async function logWork({ issueKey, timeSpent, comment, startedAt }) {
 
 export async function getIssueWorklogs(issueKey) {
   const api = createJiraClient();
-  const res = await api.get(`/issue/${issueKey}/worklog?maxResults=100`);
-  return res.data.worklogs || [];
+
+  const worklogs = [];
+  let startAt = 0;
+  const maxResults = 100;
+
+  while (true) {
+    const res = await api.get(`/issue/${issueKey}/worklog`, {
+      params: {
+        startAt,
+        maxResults,
+      },
+    });
+
+    worklogs.push(...(res.data.worklogs || []));
+
+    const total = res.data.total || 0;
+    startAt += maxResults;
+
+    if (startAt >= total) break;
+  }
+
+  return worklogs;
 }
 
 export async function getIssue(issueKey) {
@@ -99,8 +119,25 @@ export async function searchIssues(
   fields = ['summary', 'status', 'timetracking', 'project'],
 ) {
   const api = createJiraClient();
-  const res = await api.post('/search', { jql, maxResults: 50, fields });
-  return res.data.issues || [];
+
+  const issues = [];
+  let nextPageToken;
+
+  do {
+    const res = await api.get('/search/jql', {
+      params: {
+        jql,
+        maxResults: 100,
+        fields: fields.join(','),
+        ...(nextPageToken ? { nextPageToken } : {}),
+      },
+    });
+
+    issues.push(...(res.data.issues || []));
+    nextPageToken = res.data.nextPageToken;
+  } while (nextPageToken);
+
+  return issues;
 }
 
 export async function getMyWorklogs({ from, to, projectKey }) {
@@ -116,8 +153,9 @@ export async function getMyWorklogs({ from, to, projectKey }) {
 
   const issues = await searchIssues(jql, ['summary', 'project', 'status']);
 
-  const fromTs = new Date(from).getTime();
-  const toTs = new Date(to + 'T23:59:59').getTime();
+  const fromTs = new Date(`${from}T00:00:00`).getTime();
+  const toTs = new Date(`${to}T23:59:59`).getTime();
+
   const results = [];
 
   for (const issue of issues) {
