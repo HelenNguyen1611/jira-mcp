@@ -1,0 +1,21 @@
+{
+  "name": "wootech-jira-mcp",
+  "version": "1.0.0",
+  "description": "MCP Server for Jira time logging and stats — wootech",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "axios": "^1.16.0",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.4.2",
+    "simple-git": "^3.36.0"
+  },
+  "type": "module"
+}
